@@ -163,6 +163,8 @@ ip-pools-id:
         $ref: './common.yml#/responses/NotFoundError'
       '406':
         $ref: './common.yml#/responses/NotAcceptableError'
+      '422':
+        $ref: './common.yml#/responses/ValidationError'
       '500':
         $ref: './common.yml#/responses/UnexpectedError'
 allocated-ips:

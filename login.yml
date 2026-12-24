@@ -406,7 +406,7 @@ definitions:
         description: ID Token received from OIDC provider. Required if an OIDC based Identity Provider is used and the provider does not have a client secret (public client flow).
       accessToken:
         type: string
-        description: Access Token received from OIDC provider. Optional for OIDC authentication.
+        description: Access Token received from OIDC provider. Optional for OIDC authentication. Required for OAuth2Service authentication.
       oidcCodeExchange:
         type: object
         description: OIDC authorization code exchange parameters. Required if an OIDC based Identity Provider is used and the provider has a client secret configured (backend token exchange flow).

@@ -1,0 +1,242 @@
+approval-requests:
+  get:
+    summary: List all Access Approval Requests.
+    description: >-
+      List all requests to access Entitlements with an Approval Condition, including the decisions of their Approvers.
+      Expired requests are included as well.
+    tags:
+      - Access Approval Requests
+    parameters:
+      - $ref: './common.yml#/parameters/query'
+      - $ref: './common.yml#/parameters/range'
+      - name: orderBy
+        in: query
+        description: The field name to order the list by. Defaults to requestTime.
+        required: false
+        schema:
+          type: string
+          example: requestTime
+      - name: descending
+        in: query
+        description: Whether the list should be in descending order. Defaults to true when ordered by requestTime by default.
+        required: false
+        schema:
+          type: boolean
+      - $ref: './common.yml#/parameters/filterBy'
+    responses:
+      '200':
+        description: List of Access Approval Requests.
+        content:
+          application/json:
+            schema:
+              $ref: '#/definitions/ApprovalRequestList'
+      '401':
+        $ref: './common.yml#/responses/TokenError'
+      '403':
+        $ref: './common.yml#/responses/PermissionError'
+      '406':
+        $ref: './common.yml#/responses/NotAcceptableError'
+      '500':
+        $ref: './common.yml#/responses/UnexpectedError'
+
+approval-requests-expire:
+  post:
+    summary: Expire an Access Approval Request.
+    description: >-
+      Expire the request now, whatever its decisions. The requester loses the access granted by it and may request again.
+    tags:
+      - Access Approval Requests
+    parameters:
+      - name: requestId
+        in: path
+        description: ID of the Access Approval Request.
+        required: true
+        schema:
+          type: string
+          format: uuid
+          example: 4c07bc67-57ea-42dd-b702-c2d6c45419fc
+    requestBody:
+      $ref: '#/requestBodies/ApprovalRequestExpiration'
+    responses:
+      '200':
+        description: The expired Access Approval Request.
+        content:
+          application/json:
+            schema:
+              $ref: '#/definitions/ApprovalRequest'
+      '400':
+        $ref: './common.yml#/responses/JsonError'
+      '401':
+        $ref: './common.yml#/responses/TokenError'
+      '403':
+        $ref: './common.yml#/responses/PermissionError'
+      '404':
+        $ref: './common.yml#/responses/NotFoundError'
+      '406':
+        $ref: './common.yml#/responses/NotAcceptableError'
+      '409':
+        description: The request has already expired.
+        content:
+          application/json:
+            schema:
+              $ref: './common.yml#/definitions/Error'
+      '422':
+        $ref: './common.yml#/responses/ValidationError'
+      '500':
+        $ref: './common.yml#/responses/UnexpectedError'
+
+requestBodies:
+  ApprovalRequestExpiration:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: '#/definitions/ApprovalRequestExpiration'
+    description: Expiration parameters.
+
+definitions:
+  ApprovalRequestExpiration:
+    type: object
+    properties:
+      manualExpirationReason:
+        type: string
+        minLength: 1
+        maxLength: 1000
+        description: Optional reason for expiring the request. It is stored with the request and logged.
+        example: The incident has been resolved.
+  ApprovalRequestList:
+    allOf:
+      - $ref: './common.yml#/definitions/ResultList'
+      - type: object
+        description: Represents a list of Access Approval Requests.
+        properties:
+          data:
+            type: array
+            description: List of Access Approval Requests.
+            items:
+              $ref: '#/definitions/ApprovalRequest'
+  ApprovalRequest:
+    type: object
+    description: A user's request to access an Entitlement with an Approval Condition.
+    properties:
+      requestId:
+        type: string
+        format: uuid
+        description: ID of the request.
+      requestTime:
+        type: string
+        format: date-time
+        description: When the request was made.
+      status:
+        $ref: '#/definitions/ApprovalRequestStatus'
+      requesterUserDistinguishedName:
+        type: string
+        description: 'Distinguished name of the requester. Format: "CN=,OU="'
+        example: 'CN=alice,OU=local'
+      requesterUsername:
+        type: string
+        description: Username of the requester.
+        example: alice
+      requesterProviderName:
+        type: string
+        description: Identity Provider name of the requester.
+        example: local
+      requesterMessage:
+        type: string
+        description: The justification of the requester, if any.
+      manualExpirationReason:
+        type: string
+        description: The reason given by the administrator who expired the request, if any.
+      manuallyExpiredByUserDistinguishedName:
+        type: string
+        description: 'Distinguished name of the administrator who expired the request, if expired manually. Format: "CN=,OU="'
+        example: 'CN=admin,OU=local'
+      manuallyExpiredByUsername:
+        type: string
+        description: Username of the administrator who expired the request, if expired manually.
+        example: admin
+      manuallyExpiredByProviderName:
+        type: string
+        description: Identity Provider name of the administrator who expired the request, if expired manually.
+        example: local
+      entitlementId:
+        type: string
+        format: uuid
+        description: ID of the requested Entitlement.
+      entitlementName:
+        type: string
+        description: Name of the requested Entitlement at the time of the request.
+      appShortcutName:
+        type: string
+        description: Name of the App Shortcut the request was made from at the time of the request, if any.
+      requiredApprovalCount:
+        type: integer
+        description: Number of approvals required to allow the request.
+        example: 1
+      resolvedRequestWindowHours:
+        type: integer
+        description: >-
+          Hours a resolved request stays valid, as configured on the Approval Condition at the time of the request. Counted from the first
+          denial if any, even after an approval, otherwise from the approval. An administrator may expire it early. See status and expirationTime for
+          the actual state.
+        example: 8
+      resolvedTime:
+        type: string
+        format: date-time
+        description: When the request was allowed or denied. Absent while pending or if it expired while pending.
+      expirationTime:
+        type: string
+        format: date-time
+        description: When the request expired or will expire. For a request expired by an administrator, the time it was expired.
+      approvers:
+        type: array
+        description: The Approvers of the request and their decisions.
+        items:
+          $ref: '#/definitions/ApprovalRequestApprover'
+  ApprovalRequestStatus:
+    type: string
+    description: >-
+      The status of the request.
+
+      - Pending: waiting for the decisions of the Approvers.
+
+      - Approved: enough Approvers approved the request.
+
+      - Denied: an Approver denied the request. The user cannot request access again until it expires.
+
+      - Expired: the request is no longer valid, either at the end of its validity or because an administrator expired it early. The user may
+      request access again.
+    enum:
+      - Pending
+      - Approved
+      - Denied
+      - Expired
+  ApprovalRequestApprover:
+    type: object
+    description: An Approver of a request.
+    properties:
+      userDistinguishedName:
+        type: string
+        description: 'Distinguished name of the Approver. Format: "CN=,OU="'
+        example: 'CN=bob,OU=local'
+      username:
+        type: string
+        description: Username of the Approver.
+        example: bob
+      providerName:
+        type: string
+        description: Identity Provider name of the Approver.
+        example: local
+      decision:
+        type: string
+        description: The decision of the Approver. Absent if the Approver has not decided.
+        enum:
+          - Approved
+          - Denied
+      decisionTime:
+        type: string
+        format: date-time
+        description: When the Approver decided.
+      message:
+        type: string
+        description: The message of the Approver, if any.

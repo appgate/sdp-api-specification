@@ -1,0 +1,324 @@
+llm-providers:
+  get:
+    x-internal: true
+    summary: List all LLM Providers.
+    description: List all LLM Providers visible to current user.
+    tags:
+      - LLM Providers
+    parameters:
+      - $ref: './common.yml#/parameters/query'
+      - $ref: './common.yml#/parameters/range'
+      - $ref: './common.yml#/parameters/orderBy'
+      - $ref: './common.yml#/parameters/descending'
+      - $ref: './common.yml#/parameters/filterBy'
+    responses:
+      '200':
+        description: List of LLM Providers.
+        content:
+          application/json:
+            schema:
+              $ref: '#/definitions/LlmProviderList'
+      '401':
+        $ref: './common.yml#/responses/TokenError'
+      '402':
+        $ref: './common.yml#/responses/PaymentError'
+      '403':
+        $ref: './common.yml#/responses/PermissionError'
+      '406':
+        $ref: './common.yml#/responses/NotAcceptableError'
+      '500':
+        $ref: './common.yml#/responses/UnexpectedError'
+  post:
+    x-internal: true
+    summary: Create a new LLM Provider.
+    description: Create a new LLM Provider.
+    tags:
+      - LLM Providers
+    responses:
+      '200':
+        description: Created LLM Provider.
+        content:
+          application/json:
+            schema:
+              $ref: '#/definitions/LlmProvider'
+      '400':
+        $ref: './common.yml#/responses/JsonError'
+      '401':
+        $ref: './common.yml#/responses/TokenError'
+      '402':
+        $ref: './common.yml#/responses/PaymentError'
+      '403':
+        $ref: './common.yml#/responses/PermissionError'
+      '406':
+        $ref: './common.yml#/responses/NotAcceptableError'
+      '409':
+        $ref: './common.yml#/responses/ConflictError'
+      '422':
+        $ref: './common.yml#/responses/ValidationError'
+      '500':
+        $ref: './common.yml#/responses/UnexpectedError'
+    requestBody:
+      $ref: '#/requestBodies/LlmProvider'
+llm-providers-bulk-upsert:
+  post:
+    x-internal: true
+    summary: Bulk upsert LLM Providers.
+    description: Create or update multiple LLM Providers in a single request.
+    tags:
+      - LLM Providers
+    responses:
+      '200':
+        description: Bulk upsert report.
+        content:
+          application/json:
+            schema:
+              $ref: './common.yml#/definitions/BulkUpsertReport'
+      '400':
+        $ref: './common.yml#/responses/JsonError'
+      '401':
+        $ref: './common.yml#/responses/TokenError'
+      '402':
+        $ref: './common.yml#/responses/PaymentError'
+      '403':
+        $ref: './common.yml#/responses/PermissionError'
+      '406':
+        $ref: './common.yml#/responses/NotAcceptableError'
+      '500':
+        $ref: './common.yml#/responses/UnexpectedError'
+    requestBody:
+      required: true
+      description: Bulk upsert request.
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+              - data
+            properties:
+              data:
+                type: array
+                items:
+                  $ref: '#/definitions/LlmProvider'
+llm-providers-id:
+  get:
+    x-internal: true
+    summary: Get a specific LLM Provider.
+    description: Get a specific LLM Provider.
+    tags:
+      - LLM Providers
+    parameters:
+      - $ref: './common.yml#/parameters/id'
+    responses:
+      '200':
+        description: Single LLM Provider object.
+        content:
+          application/json:
+            schema:
+              $ref: '#/definitions/LlmProvider'
+      '401':
+        $ref: './common.yml#/responses/TokenError'
+      '402':
+        $ref: './common.yml#/responses/PaymentError'
+      '403':
+        $ref: './common.yml#/responses/PermissionError'
+      '404':
+        $ref: './common.yml#/responses/NotFoundError'
+      '406':
+        $ref: './common.yml#/responses/NotAcceptableError'
+      '500':
+        $ref: './common.yml#/responses/UnexpectedError'
+  put:
+    x-internal: true
+    summary: Update an existing LLM Provider.
+    description: Update an existing LLM Provider.
+    tags:
+      - LLM Providers
+    parameters:
+      - $ref: './common.yml#/parameters/id'
+    responses:
+      '200':
+        description: Updated LLM Provider.
+        content:
+          application/json:
+            schema:
+              $ref: '#/definitions/LlmProvider'
+      '400':
+        $ref: './common.yml#/responses/JsonError'
+      '401':
+        $ref: './common.yml#/responses/TokenError'
+      '402':
+        $ref: './common.yml#/responses/PaymentError'
+      '403':
+        $ref: './common.yml#/responses/PermissionError'
+      '404':
+        $ref: './common.yml#/responses/NotFoundError'
+      '406':
+        $ref: './common.yml#/responses/NotAcceptableError'
+      '422':
+        $ref: './common.yml#/responses/ValidationError'
+      '500':
+        $ref: './common.yml#/responses/UnexpectedError'
+    requestBody:
+      $ref: '#/requestBodies/LlmProvider'
+  delete:
+    x-internal: true
+    summary: Delete a specific LLM Provider.
+    description: Delete a specific LLM Provider.
+    tags:
+      - LLM Providers
+    parameters:
+      - $ref: './common.yml#/parameters/id'
+    responses:
+      '204':
+        description: LLM Provider was deleted successfully.
+      '401':
+        $ref: './common.yml#/responses/TokenError'
+      '402':
+        $ref: './common.yml#/responses/PaymentError'
+      '403':
+        $ref: './common.yml#/responses/PermissionError'
+      '404':
+        $ref: './common.yml#/responses/NotFoundError'
+      '406':
+        $ref: './common.yml#/responses/NotAcceptableError'
+      '500':
+        $ref: './common.yml#/responses/UnexpectedError'
+
+requestBodies:
+  LlmProvider:
+    content:
+      application/json:
+        schema:
+          $ref: '#/definitions/LlmProvider'
+    description: LLM Provider object.
+    required: true
+
+definitions:
+  LlmProviderList:
+    x-internal: true
+    allOf:
+      - $ref: './common.yml#/definitions/ResultList'
+      - type: object
+        description: Represents a list of LLM Providers.
+        properties:
+          data:
+            type: array
+            description: List of LLM Providers.
+            items:
+              $ref: '#/definitions/LlmProvider'
+  LlmProvider:
+    x-internal: true
+    allOf:
+      - $ref: './common.yml#/definitions/BaseEntity'
+      - type: object
+        description: Represents an LLM Provider.
+        required:
+          - type
+          - baseUrl
+          - authentication
+        properties:
+          type:
+            type: string
+            description: Type of the LLM Provider.
+            enum:
+              - Anthropic
+              - MantleBedrock
+              - GoogleGemini
+              - OpenAi
+              - GenericOpenAiCompatible
+          sites:
+            type: array
+            uniqueItems: true
+            description: List of Site IDs where this LLM Provider is available. All Sites must exist. Sites of LLM Entitlements using this LLM Provider can't be removed.
+            items:
+              x-uuid-ref: Site
+              type: string
+              format: uuid
+            example:
+              - 4c07bc67-57ea-42dd-b702-c2d6c45419fc
+          baseUrl:
+            type: string
+            format: uri
+            pattern: '^(http|https)://.*'
+            description: >-
+              Base URL of the LLM Provider API. Must be an http or https URL. For MantleBedrock, the AWS region is taken from it.
+            example: https://api.openai.com/v1
+          authentication:
+            $ref: '#/definitions/LlmProviderAuthentication'
+  LlmProviderAuthentication:
+    x-internal: true
+    type: object
+    description: >-
+      How Gateways authenticate to the LLM Provider. Every secret field accepts either a value directly or a Secret reference
+      (`%SECRET:NAME%`). Gateways receive the resolved value.
+    discriminator:
+      propertyName: type
+      mapping:
+        ApiKey: '#/definitions/LlmProviderAuthenticationApiKey'
+        IamRole: '#/definitions/LlmProviderAuthenticationIamRole'
+        AccessKey: '#/definitions/LlmProviderAuthenticationAccessKey'
+    required:
+      - type
+    properties:
+      type:
+        type: string
+        description: >-
+          The authentication type, which must be supported by the LLM Provider type. The fields of the other types are rejected.
+          When the authentication type or the LLM Provider type changes, the secret must be provided.
+          * ApiKey - An API key. For MantleBedrock, this is a Bedrock bearer token. Supported by Anthropic, MantleBedrock, GoogleGemini, OpenAi and GenericOpenAiCompatible.
+          * IamRole - The IAM role of the Gateway. Supported by MantleBedrock.
+          * AccessKey - An AWS access key ID and secret access key for SigV4 authentication. Supported by MantleBedrock.
+        enum:
+          - ApiKey
+          - IamRole
+          - AccessKey
+        example: ApiKey
+  LlmProviderAuthenticationApiKey:
+    x-internal: true
+    allOf:
+      - $ref: '#/definitions/LlmProviderAuthentication'
+      - type: object
+        description: API key authentication.
+        required:
+          - key
+        properties:
+          key:
+            type: string
+            writeOnly: true
+            pattern: '^[^\r\n]*$'
+            description: The API key. Must not contain line breaks.
+            example: '%SECRET:LLM_API_KEY%'
+  LlmProviderAuthenticationIamRole:
+    x-internal: true
+    allOf:
+      - $ref: '#/definitions/LlmProviderAuthentication'
+      - type: object
+        description: Authenticates with the IAM role of the Gateway.
+  LlmProviderAuthenticationAccessKey:
+    x-internal: true
+    allOf:
+      - $ref: '#/definitions/LlmProviderAuthentication'
+      - type: object
+        description: AWS access key authentication.
+        required:
+          - accessKeyId
+          - secretAccessKey
+        properties:
+          accessKeyId:
+            type: string
+            minLength: 16
+            maxLength: 128
+            pattern: '^[A-Za-z0-9]*$'
+            description: The AWS access key ID.
+            example: AKIAIOSFODNN7EXAMPLE
+          secretAccessKey:
+            type: string
+            writeOnly: true
+            pattern: '^[^\r\n]*$'
+            description: The AWS secret access key. Must not contain line breaks.
+            example: '%SECRET:AWS_SECRET_ACCESS_KEY%'
+
+components:
+  schemas:
+    LlmProvider:
+      $ref: '#/definitions/LlmProvider'

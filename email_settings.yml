@@ -1,0 +1,380 @@
+email-settings:
+  get:
+    summary: View the Email settings.
+    description: |
+      View the Collective-wide mail transport used to send email notifications. When no transport is configured,
+      `{"provider": "None"}` is returned and email notifications are unavailable.
+    tags:
+      - Email Settings
+    responses:
+      '200':
+        description: Email settings.
+        content:
+          application/json:
+            schema:
+              $ref: '#/definitions/EmailSettings'
+      '401':
+        $ref: './common.yml#/responses/TokenError'
+      '403':
+        $ref: './common.yml#/responses/PermissionError'
+      '406':
+        $ref: './common.yml#/responses/NotAcceptableError'
+      '500':
+        $ref: './common.yml#/responses/UnexpectedError'
+  put:
+    summary: Create or replace the Email settings.
+    description: |
+      Create or replace the Collective-wide mail transport used to send email notifications. `{"provider": "None"}`
+      removes it, the same as DELETE.
+    tags:
+      - Email Settings
+    requestBody:
+      content:
+        application/json:
+          schema:
+            $ref: '#/definitions/EmailSettings'
+      description: Email settings.
+      required: true
+    responses:
+      '200':
+        description: Email settings were saved successfully.
+        content:
+          application/json:
+            schema:
+              $ref: '#/definitions/EmailSettings'
+      '400':
+        $ref: './common.yml#/responses/JsonError'
+      '401':
+        $ref: './common.yml#/responses/TokenError'
+      '403':
+        $ref: './common.yml#/responses/PermissionError'
+      '406':
+        $ref: './common.yml#/responses/NotAcceptableError'
+      '422':
+        $ref: './common.yml#/responses/ValidationError'
+      '500':
+        $ref: './common.yml#/responses/UnexpectedError'
+  delete:
+    summary: Reset the Email settings to the defaults.
+    description: Remove the mail transport. Email notifications become unavailable until a new one is configured.
+    tags:
+      - Email Settings
+    responses:
+      '204':
+        description: Email settings were reset successfully.
+      '401':
+        $ref: './common.yml#/responses/TokenError'
+      '403':
+        $ref: './common.yml#/responses/PermissionError'
+      '406':
+        $ref: './common.yml#/responses/NotAcceptableError'
+      '500':
+        $ref: './common.yml#/responses/UnexpectedError'
+
+email-settings-test-connection:
+  post:
+    summary: Test a mail transport without sending a message.
+    description: |
+      Connects to the mail server described by the request body and reports reachability, the TLS handshake and
+      authentication as separate results. Nothing is saved and no message is sent, so settings can be tested before
+      they are saved. A saved password typed directly may be omitted to test with it, only if `host` and `port` match the saved settings.
+      A `%SECRET:NAME%` reference requires `View` permission on that secret, as on PUT. `{"provider": "None"}` is rejected.
+    tags:
+      - Email Settings
+    requestBody:
+      content:
+        application/json:
+          schema:
+            $ref: '#/definitions/EmailSettings'
+      description: Email settings to test.
+      required: true
+    responses:
+      '200':
+        description: Test connection result.
+        content:
+          application/json:
+            schema:
+              $ref: '#/definitions/EmailTestConnectionResult'
+      '400':
+        $ref: './common.yml#/responses/JsonError'
+      '401':
+        $ref: './common.yml#/responses/TokenError'
+      '403':
+        $ref: './common.yml#/responses/PermissionError'
+      '406':
+        $ref: './common.yml#/responses/NotAcceptableError'
+      '422':
+        $ref: './common.yml#/responses/ValidationError'
+      '500':
+        $ref: './common.yml#/responses/UnexpectedError'
+
+email-settings-test-message:
+  post:
+    summary: Send a test message through the saved mail transport.
+    description: |
+      Sends a test message to the given address through the saved mail transport and reports whether the mail server
+      accepted it. Acceptance by the mail server is not proof of delivery to the mailbox.
+    tags:
+      - Email Settings
+    requestBody:
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+              - recipient
+            properties:
+              recipient:
+                type: string
+                format: email
+                description: Address to send the test message to.
+                example: admin@company.com
+      required: true
+    responses:
+      '200':
+        description: Test message result.
+        content:
+          application/json:
+            schema:
+              $ref: '#/definitions/EmailTestMessageResult'
+      '400':
+        $ref: './common.yml#/responses/JsonError'
+      '401':
+        $ref: './common.yml#/responses/TokenError'
+      '403':
+        $ref: './common.yml#/responses/PermissionError'
+      '409':
+        $ref: './common.yml#/responses/ConflictError'
+      '406':
+        $ref: './common.yml#/responses/NotAcceptableError'
+      '422':
+        $ref: './common.yml#/responses/ValidationError'
+      '500':
+        $ref: './common.yml#/responses/UnexpectedError'
+
+email-settings-health:
+  get:
+    summary: View the health of the mail transport.
+    description: |
+      View the health of the mail transport, from the outcome of its sends, including test messages. While the transport is
+      failing, the Controllers also report a health warning. Removing the transport clears its health.
+    tags:
+      - Email Settings
+    responses:
+      '200':
+        description: Mail transport health.
+        content:
+          application/json:
+            schema:
+              $ref: '#/definitions/EmailHealth'
+      '401':
+        $ref: './common.yml#/responses/TokenError'
+      '403':
+        $ref: './common.yml#/responses/PermissionError'
+      '406':
+        $ref: './common.yml#/responses/NotAcceptableError'
+      '500':
+        $ref: './common.yml#/responses/UnexpectedError'
+
+definitions:
+  EmailSettings:
+    description: The Collective-wide mail transport. There is at most one per Collective.
+    oneOf:
+      - $ref: '#/definitions/NoEmailSettings'
+      - $ref: '#/definitions/SmtpEmailSettings'
+    discriminator:
+      propertyName: provider
+      mapping:
+        None: '#/definitions/NoEmailSettings'
+        Smtp: '#/definitions/SmtpEmailSettings'
+  BaseEmailSettings:
+    type: object
+    required:
+      - provider
+    properties:
+      provider:
+        type: string
+        description: |
+          Mechanism used to deliver mail.
+          - None: No mail transport is configured. Email notifications are unavailable.
+          - Smtp: Deliver mail through an SMTP server.
+        enum:
+          - None
+          - Smtp
+        example: Smtp
+  NoEmailSettings:
+    description: No mail transport is configured.
+    allOf:
+      - $ref: '#/definitions/BaseEmailSettings'
+      - type: object
+        properties:
+          provider:
+            enum:
+              - None
+  SmtpEmailSettings:
+    description: Mail is delivered through an SMTP server.
+    allOf:
+      - $ref: '#/definitions/BaseEmailSettings'
+      - type: object
+        required:
+          - smtp
+          - sender
+        properties:
+          provider:
+            enum:
+              - Smtp
+          smtp:
+            $ref: '#/definitions/SmtpSettings'
+          sender:
+            type: object
+            required:
+              - address
+            properties:
+              address:
+                type: string
+                format: email
+                description: Address that email notifications are sent from.
+                example: appgate@company.com
+              name:
+                type: string
+                description: Display name that email notifications are sent from.
+                example: Appgate SDP
+              replyTo:
+                type: string
+                format: email
+                description: Reply-to address. Nothing in the Collective reads replies.
+                example: it-support@company.com
+
+  SmtpSettings:
+    type: object
+    description: SMTP server settings.
+    required:
+      - host
+      - authentication
+    properties:
+      host:
+        type: string
+        description: Hostname or IP address of the SMTP server. Internationalized names must be given in ASCII (punycode) form. The server certificate must match it.
+        example: smtp.company.com
+      port:
+        type: integer
+        minimum: 1
+        maximum: 65535
+        default: 465
+        description: Port of the SMTP server.
+        example: 465
+      tlsMode:
+        type: string
+        default: Implicit
+        description: |
+          How TLS is negotiated. Cleartext is never used and the server certificate is always validated against the
+          Collective's trusted certificates.
+          - Implicit: TLS from the first byte, usually port 465.
+          - StartTls: Upgrade with STARTTLS, usually port 587. Fails if the server does not offer STARTTLS.
+        enum:
+          - Implicit
+          - StartTls
+        example: Implicit
+      authentication:
+        $ref: '#/definitions/SmtpAuthentication'
+
+  SmtpAuthentication:
+    type: object
+    required:
+      - type
+      - username
+    properties:
+      type:
+        type: string
+        description: |
+          How the Controller authenticates to the SMTP server. Defaults to Password if omitted.
+          - Password: Username and password.
+        enum:
+          - Password
+        example: Password
+      username:
+        type: string
+        description: Username.
+        example: appgate-mailer
+      password:
+        type: string
+        format: password
+        description: |
+          Password. Either the password itself, or a reference to a Generic secret in the
+          form `%SECRET:NAME%`, which requires `View` permission on that secret. A reference is returned by GET; a
+          password typed directly is never returned.
+
+          A password typed directly may be omitted on update to keep it, unless `host` or `port` changes: the saved password is never
+          sent to a different server than the one it was saved for. A reference is returned by GET, so omitting it removes it.
+        example: '%SECRET:SMTP_PASSWORD%'
+
+  EmailTestConnectionResult:
+    type: object
+    description: Each step only runs if the previous one passed.
+    properties:
+      reachability:
+        $ref: '#/definitions/EmailTestStepResult'
+      tls:
+        $ref: '#/definitions/EmailTestStepResult'
+      authentication:
+        $ref: '#/definitions/EmailTestStepResult'
+
+  EmailTestStepResult:
+    type: object
+    properties:
+      result:
+        type: string
+        enum:
+          - Passed
+          - Failed
+          - Skipped
+        example: Failed
+      message:
+        type: string
+        description: Reason for a failure, in terms an administrator can act on.
+        example: Certificate is not trusted by the Collective.
+
+  EmailTestMessageResult:
+    type: object
+    properties:
+      accepted:
+        type: boolean
+        description: Whether the mail server accepted the message. This is not proof of delivery to the mailbox.
+        example: true
+      message:
+        type: string
+        description: The mail server's response, or the reason the message was not accepted.
+        example: 250 2.0.0 OK queued as 4Bx1Yz
+
+  EmailHealth:
+    type: object
+    properties:
+      status:
+        type: string
+        description: |
+          - Unconfigured: No mail transport is configured.
+          - Unknown: Configured, but nothing has been sent yet.
+          - Healthy: The most recent send succeeded.
+          - Failing: The most recent send failed.
+        enum:
+          - Unconfigured
+          - Unknown
+          - Healthy
+          - Failing
+        example: Healthy
+      lastSuccess:
+        type: string
+        format: date-time
+        description: Time of the last successful send.
+      lastFailure:
+        type: object
+        description: The last failed send. Kept after a later success, which then decides the status.
+        properties:
+          time:
+            type: string
+            format: date-time
+            description: Time of the last failed send.
+          reason:
+            type: string
+            description: Reason for the last failed send.
+            example: Authentication rejected by the mail server.

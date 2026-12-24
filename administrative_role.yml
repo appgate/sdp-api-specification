@@ -293,6 +293,7 @@ definitions:
           - AuditLog
           - AdminMessage
           - GlobalSetting
+          - EmailSettings
           - CaCertificate
           - File
           - AutoUpdate
@@ -302,6 +303,7 @@ definitions:
           - DiscoveredApp
           - ReplicationSource
           - ReplicationTarget
+          - AccessApprovalRequest
       scope:
         type: object
         description: >-

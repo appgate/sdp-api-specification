@@ -294,6 +294,7 @@ definitions:
         LocalDatabase: '#/definitions/LocalDatabaseProvider'
         ServiceDatabase: '#/definitions/ServiceDatabaseProvider'
         Connector: '#/definitions/ConnectorProvider'
+        OAuth2Service: '#/definitions/OAuth2ServiceProvider'
     required:
       - type
   BaseIdentityProvider:
@@ -316,6 +317,7 @@ definitions:
               - Saml
               - Connector
               - Oidc
+              - OAuth2Service
           ipPoolV4:
             type: string
             format: uuid
@@ -584,11 +586,29 @@ definitions:
                 default: false
               clientSecret:
                 type: string
-                description: Client secret.
+                description: Client secret. Required on update if the issuer changes.
                 writeOnly: true
               refreshToken:
                 type: boolean
                 description: Whether to enable refresh token with Google OIDC or not.
+  OAuth2ServiceProvider:
+    allOf:
+      - $ref: '#/definitions/BaseIdentityProvider'
+      - $ref: '#/definitions/DeviceLimitPerUser'
+      - type: object
+        description: Represents an OAuth 2.0 Service Identity Provider, for machines signing in with an access token.
+        required:
+          - issuer
+          - audience
+        properties:
+          issuer:
+            type: string
+            description: OAuth 2.0 issuer URL.
+            example: 'https://login.microsoftonline.com/b0987b8c-fd57-48e2-86ce-0d475465bc6b/v2.0'
+          audience:
+            type: string
+            description: Audience to make sure the recipient of the token is this Controller.
+            example: '9c3e0a71-d820-4c26-a26d-f6900f7ccbd8'
   RadiusProvider:
     allOf:
       - $ref: '#/definitions/ConfigurableIdentityProvider'
@@ -612,7 +632,7 @@ definitions:
           sharedSecret:
             type: string
             writeOnly: true
-            description: Radius shared secret to authenticate to the server.
+            description: Radius shared secret to authenticate to the server. Required on update if a host is added or the port changes.
           authenticationProtocol:
             type: string
             description: Radius protocol to use while authenticating users.
@@ -651,7 +671,7 @@ definitions:
             example: 'CN=admin,OU=Users,DC=company,DC=com'
           adminPassword:
             type: string
-            description: The password to login to LDAP and query users with. Required on creation.
+            description: The password to login to LDAP and query users with. Required on creation, and on update if a host is added or the port or TLS setting changes.
             writeOnly: true
             example: 'tSW3!QBv(rj{UuLY'
           baseDn:
@@ -728,8 +748,8 @@ definitions:
             description: >-
               By default, Controller contacts the endpoints listed in the client certificate's extensions: CRL Distribution Points and OCSP responders
               in Authority Information Access to verify revocation status, and CA Issuers in Authority Information Access to download intermediate CA certificates.
-              Revocation status is checked only when the client certificate lists at least one CRL Distribution Point or OCSP responder;
-              certificates without either are accepted without a revocation check.
+              Revocation status is checked for each certificate in the chain, including intermediate CA certificates,
+              that lists at least one CRL Distribution Point or OCSP responder; certificates without either are accepted without a revocation check.
               If such an endpoint is listed but the revocation status cannot be determined, authentication fails.
               Set this flag to skip all of these external checks.
           certificatePriorities:

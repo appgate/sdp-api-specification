@@ -33,10 +33,7 @@ definitions:
     allOf:
       - $ref: './common.yml#/definitions/ResultList'
       - type: object
-        description: >- 
-          Represents a list of unhealthy apps.
-          On version 6.5, the response format of this API has changed to have one entry per Site instead of Gateway.
-          In order to use the old format please send the Accept header with version 21.
+        description: Represents a list of unhealthy apps.
         properties:
           data:
             type: array

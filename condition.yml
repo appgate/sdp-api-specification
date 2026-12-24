@@ -36,11 +36,13 @@ conditions:
         content:
           application/json:
             schema:
-              $ref: '#/definitions/Condition'
+              $ref: '#/definitions/AnyCondition'
       '400':
         $ref: './common.yml#/responses/JsonError'
       '401':
         $ref: './common.yml#/responses/TokenError'
+      '402':
+        $ref: './common.yml#/responses/PaymentError'
       '403':
         $ref: './common.yml#/responses/PermissionError'
       '406':
@@ -70,6 +72,8 @@ conditions-bulk-upsert:
         $ref: './common.yml#/responses/JsonError'
       '401':
         $ref: './common.yml#/responses/TokenError'
+      '402':
+        $ref: './common.yml#/responses/PaymentError'
       '403':
         $ref: './common.yml#/responses/PermissionError'
       '406':
@@ -89,7 +93,7 @@ conditions-bulk-upsert:
               data:
                 type: array
                 items:
-                  $ref: '#/definitions/Condition'
+                  $ref: '#/definitions/AnyCondition'
 conditions-id:
   get:
     summary: Get a specific Condition.
@@ -104,7 +108,7 @@ conditions-id:
         content:
           application/json:
             schema:
-              $ref: '#/definitions/Condition'
+              $ref: '#/definitions/AnyCondition'
       '401':
         $ref: './common.yml#/responses/TokenError'
       '403':
@@ -128,11 +132,13 @@ conditions-id:
         content:
           application/json:
             schema:
-              $ref: '#/definitions/Condition'
+              $ref: '#/definitions/AnyCondition'
       '400':
         $ref: './common.yml#/responses/JsonError'
       '401':
         $ref: './common.yml#/responses/TokenError'
+      '402':
+        $ref: './common.yml#/responses/PaymentError'
       '403':
         $ref: './common.yml#/responses/PermissionError'
       '404':
@@ -219,8 +225,8 @@ requestBodies:
     content:
       application/json:
         schema:
-          $ref: '#/definitions/Condition'
-    description: Condition object.
+          $ref: '#/definitions/AnyCondition'
+    description: Condition object. Use the `type` field to specify the Condition type (General, Approval).
     required: true
 
 definitions:
@@ -234,15 +240,40 @@ definitions:
             type: array
             description: List of Conditions.
             items:
-              $ref: '#/definitions/Condition'
+              $ref: '#/definitions/AnyCondition'
+  AnyCondition:
+    description: >-
+      A Condition of any type. The shape of the object depends on the `type` field.
+      Use the `type` discriminator to determine which fields are present.
+    oneOf:
+      - $ref: '#/definitions/Condition'
+      - $ref: '#/definitions/ApprovalCondition'
+    discriminator:
+      propertyName: type
+      mapping:
+        General: '#/definitions/Condition'
+        Approval: '#/definitions/ApprovalCondition'
+  ConditionType:
+    type: string
+    description: The type of the Condition. Cannot be changed after creation.
+    enum:
+      - General
+      - Approval
+    default: General
+    example: General
   Condition:
     allOf:
       - $ref: './common.yml#/definitions/BaseEntity'
       - type: object
-        description: Represents a Condition.
+        description: Represents a General Condition, evaluated with a JavaScript expression.
         required:
           - expression
         properties:
+          type:
+            type: string
+            enum:
+              - General
+            default: General
           expression:
             type: string
             description: Boolean expression in JavaScript.
@@ -281,6 +312,75 @@ definitions:
             type: array
             items:
               $ref: '#/definitions/RemedyMethod'
+  ApprovalCondition:
+    allOf:
+      - $ref: './common.yml#/definitions/BaseEntity'
+      - type: object
+        description: >-
+          Represents an Approval Condition. Access is granted once the required number of Approvers approve the user's request.
+          An Entitlement may have at most one Approval Condition, which can be combined with General Conditions.
+          Requires the Session Governance licensed feature; Entitlements with an Approval Condition also consume a Session Governance license per user.
+        required:
+          - type
+          - message
+          - approvers
+        properties:
+          type:
+            type: string
+            enum:
+              - Approval
+          message:
+            type: string
+            description: Message shown to the requester, e.g. which information to provide in the request.
+            example: To request access, please provide the timeframe, contact reference, and reason.
+          requiredApprovalCount:
+            type: integer
+            minimum: 1
+            maximum: 2
+            default: 1
+            description: >-
+              Number of approvals a request needs. Any of the Approvers may approve, e.g. with 2 required and 5 Approvers,
+              any 2 of the 5 suffice. May not be greater than the number of Approvers.
+          approvers:
+            type: array
+            minItems: 1
+            description: Users who can approve or reject requests. Each user may only be listed once.
+            items:
+              $ref: '#/definitions/Approver'
+          pendingRequestWindowHours:
+            type: integer
+            minimum: 1
+            default: 24
+            description: Hours a request may wait for approval before it expires.
+          resolvedRequestWindowHours:
+            type: integer
+            minimum: 1
+            default: 8
+            description: Hours an approved request grants access.
+  Approver:
+    type: object
+    required:
+      - userDistinguishedName
+    properties:
+      userDistinguishedName:
+        type: string
+        description: 'Distinguished name of the Approver. Format: "CN=<username>,OU=<identity provider name>"'
+        example: CN=bob,OU=local
+      username:
+        type: string
+        readOnly: true
+        description: The username, same as the one in the user Distinguished Name.
+        example: bob
+      providerName:
+        type: string
+        readOnly: true
+        description: The Identity Provider name, same as the one in the user Distinguished Name.
+        example: local
+      email:
+        type: string
+        format: email
+        description: Email address of the Approver.
+        example: bob@company.com
   RemedyMethod:
     type: object
     required:
@@ -354,5 +454,11 @@ definitions:
 
 components:
   schemas:
+    AnyCondition:
+      $ref: '#/definitions/AnyCondition'
     Condition:
       $ref: '#/definitions/Condition'
+    ApprovalCondition:
+      $ref: '#/definitions/ApprovalCondition'
+    Approver:
+      $ref: '#/definitions/Approver'

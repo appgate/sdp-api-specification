@@ -1,3 +1,4 @@
+telemetry: off
 rules:
   operation-operationId: off
   security-defined: off

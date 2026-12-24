@@ -257,7 +257,7 @@ definitions:
           sharedSecret:
             type: string
             writeOnly: true
-            description: Radius shared secret to authenticate to the server.
+            description: Radius shared secret to authenticate to the server. Required on update if a host is added or the port changes.
           authenticationProtocol:
             type: string
             description: Radius protocol to use while authenticating users.
@@ -296,7 +296,7 @@ definitions:
             format: password
             description: ->
               Password sent to RADIUS to initiate multi-factor authentication. Required if "useUserPassword" is not
-              enabled.
+              enabled, and on update if a host is added or the port changes.
 
 components:
   schemas:

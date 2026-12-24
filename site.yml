@@ -345,6 +345,25 @@ definitions:
           useForNearestSiteSelection:
             type: boolean
             description: If enabled, this Site will be included in the nearest Site override selection in Policies.
+          recordedSessions:
+            type: object
+            description: Session recording settings for the Site's Gateways.
+            properties:
+              retentionDays:
+                type: integer
+                minimum: 0
+                description: Days to keep a finished recording. 0 keeps it until storage fills.
+                default: 90
+              minRetentionDays:
+                type: integer
+                minimum: 0
+                description: Days a recording is protected from storage purges. Ignored by Gateways older than 7.1.
+                default: 30
+              exportRetentionDays:
+                type: integer
+                minimum: 0
+                description: Days to keep an MP4 export. 0 keeps it as long as its recording. Ignored by Gateways older than 7.1.
+                default: 7
           ipPoolMappings:
             type: array
             description: >-
@@ -465,6 +484,14 @@ definitions:
                 type: boolean
                 description: Whether to log NAT traffic or not.
                 default: false
+              l2Overlay:
+                type: boolean
+                description: >-
+                  Connect the Gateways of the Site with a VXLAN overlay so that proxy ARP works between them
+                  in networks without Layer 2 broadcast, such as public clouds.
+                  Requires SNAT to be disabled. Each Gateway's appliance hostname must resolve to its internal
+                  IP address through the Site's DNS resolvers.
+                default: false
           nameResolution:
             type: object
             description: Settings for asset name resolution.
@@ -552,7 +579,7 @@ definitions:
                       description: ID of the access key.
                     secretAccessKey:
                       type: string
-                      description: Secret access key for accessKeyId.
+                      description: Secret access key for accessKeyId. Required on update if the partition or accessKeyId changes.
                       writeOnly: true
                     httpsProxy:
                       type: string
@@ -633,7 +660,7 @@ definitions:
                       type: string
                       description: >-
                         Azure client secret. For Azure AD Apps this is done by
-                        creating a key for the app.
+                        creating a key for the app. Required on update if tenantId or clientId changes.
                       writeOnly: true
                     subscriptionIds:
                       type: array
@@ -668,7 +695,7 @@ definitions:
                       description: Username with admin access to the vCenter.
                     password:
                       type: string
-                      description: Password for the username.
+                      description: Password for the username. Required on update if the hostname or username changes.
                       writeOnly: true
               gcpResolvers:
                 type: array
@@ -727,7 +754,7 @@ definitions:
                       description: Username with access to the Illumio Resolver.
                     password:
                       type: string
-                      description: Password for the username.
+                      description: Password for the username. Required on update if the hostname, port or username changes.
                       writeOnly: true
               colorTokensResolvers:
                 type: array
@@ -763,7 +790,7 @@ definitions:
                       description: Key fingerprint of the ColorTokens Resolver.
                     privateKey:
                       type: string
-                      description: Private key for authentication.
+                      description: Private key for authentication. Required on update if the clusterName, userId or fingerprint changes.
                       writeOnly: true
               clarotyCtdResolvers:
                 type: array
@@ -795,7 +822,7 @@ definitions:
                       description: Username with access to the Claroty CTD server.
                     password:
                       type: string
-                      description: Password for the username.
+                      description: Password for the username. Required on update if the hostname, port or username changes.
                       writeOnly: true
               dnsForwarding:
                 type: object

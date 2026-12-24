@@ -111,6 +111,12 @@ definitions:
         type: string
         description: The configured message will be displayed after a successful login.
         example: Welcome to Appgate SDP.
+      clientBannerMessage:
+        type: string
+        description: >-
+          The configured message will be displayed on the Client before signing in.
+          Whether the user acknowledged it is recorded in the authentication audit logs.
+        example: Authorized use only.
       backupApiEnabled:
         type: boolean
         description: Whether the backup API is enabled or not.

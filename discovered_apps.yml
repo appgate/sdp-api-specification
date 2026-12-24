@@ -84,7 +84,11 @@ discovered-app-id:
 discovered-app-id-entitlement-access:
   post:
     summary: Configure Entitlement Access to a Discovered App.
-    description: Configure entitlement access to a discovered app.
+    description: >-
+      Configure entitlement access to a discovered app. Adding to an existing
+      Entitlement requires Edit permission within the administrator's scope for
+      that Entitlement, in addition to the existing Discovered App and Create
+      Entitlement permissions. Replication-managed Entitlements are read-only.
     tags:
       - Discovered Apps
     parameters:
@@ -358,6 +362,12 @@ definitions:
               $ref: '#/definitions/App'
           allOriginatingEntitlements:
             $ref: '#/definitions/OriginatingEntitlements'
+          analysisPeriod:
+            $ref: '#/definitions/AnalysisPeriod'
+  AnalysisPeriod:
+    type: integer
+    description: The Collective's analysis window in days. The discovered apps and the hit chart cover this many days.
+    example: 30
   App:
     type: object
     description: Represents a discovered app.
@@ -460,9 +470,11 @@ definitions:
                       type: string
                       format: date-time
                       description: Timestamp of the last time the app was accessed by this user.
+          analysisPeriod:
+            $ref: '#/definitions/AnalysisPeriod'
           hitChartData:
             type: array
-            description: Data for hit count chart per day.
+            description: Data for hit count chart per day, one entry for each day of the analysis period.
             items:
               type: object
               additionalProperties:
@@ -660,15 +672,12 @@ definitions:
       dns:
         $ref: '#/definitions/AppStatsEntry'
     example:
-      authentication: {
-        "latestEntryReceivedAt": "2024-08-24T14:15:22Z"
-      }
-      access: {
-        "latestEntryReceivedAt": "2023-02-10T11:35:42Z"
-      }
-      dns: {
-        "latestEntryReceivedAt": null
-      }
+      authentication:
+        latestEntryReceivedAt: "2024-08-24T14:15:22Z"
+      access:
+        latestEntryReceivedAt: "2023-02-10T11:35:42Z"
+      dns:
+        latestEntryReceivedAt: null
   AppStatsEntry:
     type: object
     properties:

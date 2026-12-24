@@ -53,13 +53,25 @@ definitions:
               - SingleSite
           brokeredAccess:
             type: string
+            deprecated: true
             description: >-
+              Deprecated, use hasBrokeredAccess and hasSessionGovernance instead.
               Indicates that the user is holding a supplemental Brokered Access or Governed Session slot on top of
               their client-user license. Absent when the user holds neither. GovernedSession is reported when both
-              are held, since it is the higher tier.
+              are held.
             enum:
               - BrokeredAccess
               - GovernedSession
+          hasBrokeredAccess:
+            type: boolean
+            description: Whether the user is holding a supplemental Brokered Access slot on top of their client-user license.
+          hasSessionGovernance:
+            type: boolean
+            description: Whether the user is holding a supplemental Session Governance slot on top of their client-user license.
+          hasAi:
+            x-internal: true
+            type: boolean
+            description: Whether the user is holding a supplemental AI slot on top of their client-user license.
           profileName:
             type: string
             description: The name of the Client Profile used by the Client.

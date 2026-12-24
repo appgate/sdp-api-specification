@@ -134,6 +134,10 @@ definitions:
         type: string
         description: A human-readable reason for terminating the session.
         example: Security policy violation.
+      retain:
+        type: boolean
+        description: Retain the session's recording, exempting it from retention and storage purge.
+        default: false
   ActiveBrokeredSessionList:
     allOf:
       - $ref: './common.yml#/definitions/ResultList'

@@ -197,6 +197,11 @@ definitions:
             type: number
             description: The amount of Session Governance slots in use at present.
             example: 24
+          aiSlots:
+            x-internal: true
+            type: number
+            description: The amount of AI slots in use at present.
+            example: 24
           singleSiteUsers:
             type: number
             description: The amount of licensed Single Site client users in the system at present.
@@ -323,6 +328,8 @@ definitions:
                 type: number
               oidc:
                 type: number
+              oauth2Service:
+                type: number
           policies:
             type: object
             description: The amount of Policies in the system at present broken out by type.
@@ -433,6 +440,17 @@ definitions:
         type: number
         description: >-
           Number of hours Session Governance will be reserved for users before they are reclaimable by others.
+        example: 720
+      maxAi:
+        x-internal: true
+        type: number
+        description: The maximum amount of AI users allowed by the license.
+        example: 100
+      aiLeaseTimeHours:
+        x-internal: true
+        type: number
+        description: >-
+          Number of hours an AI slot will be reserved for users before it is reclaimable by others.
         example: 720
       maxUsersSingleSite:
         type: number

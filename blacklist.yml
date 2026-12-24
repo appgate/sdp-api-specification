@@ -27,7 +27,12 @@ blacklist:
         $ref: './common.yml#/responses/UnexpectedError'
   post:
     summary: Blacklists a User.
-    description: Blacklists a User.
+    description: >
+      Blacklists a User, preventing future sign-ins and automatically revoking
+      Claims, Entitlement and Administration tokens for all registered devices
+      belonging to the User. Revocation takes effect without a grace period and
+      is propagated asynchronously to Gateways. A separate token-revocation
+      request is not required.
     tags:
       - Blacklisted Users
     responses:
@@ -59,7 +64,9 @@ blacklist:
 blacklist-distinguished-name:
   delete:
     summary: Remove the blacklist of a User for the given Distinguished Name.
-    description: Remove the blacklist of a User for the given Distinguished Name.
+    description: >
+      Remove the blacklist of a User for the given Distinguished Name, allowing
+      new sign-ins. Previously revoked tokens remain revoked.
     tags:
       - Blacklisted Users
     parameters:

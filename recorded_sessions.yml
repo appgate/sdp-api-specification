@@ -201,6 +201,84 @@ recorded-session-export:
       '500':
         $ref: './common.yml#/responses/UnexpectedError'
 
+recorded-session-retain:
+  post:
+    summary: Retain a Recording.
+    description: >-
+      Exempts the recording from retention and storage purge until released. Its MP4 export still
+      expires. Requires View on Session Info.
+    tags:
+      - Recorded Sessions
+    parameters:
+      - name: id
+        in: path
+        description: The recording session id (Gateway session token).
+        required: true
+        schema:
+          type: string
+          example: 779a7685902e18ddc87e36b7101654de
+      - name: gatewayId
+        in: query
+        description: The ID of the Gateway that owns the recording. Returned by the list API.
+        required: true
+        schema:
+          type: string
+          format: uuid
+          example: 7f1a3c22-d9b4-41f0-b17c-9a8e2f5d6c11
+    responses:
+      '200':
+        description: Retention result.
+        content:
+          application/json:
+            schema:
+              $ref: '#/definitions/RecordingRetentionResponse'
+      '401':
+        $ref: './common.yml#/responses/TokenError'
+      '403':
+        $ref: './common.yml#/responses/PermissionError'
+      '404':
+        $ref: './common.yml#/responses/NotFoundError'
+      '500':
+        $ref: './common.yml#/responses/UnexpectedError'
+  delete:
+    summary: Release a Recording.
+    description: >-
+      Releases the recording, so normal retention applies again. Requires Revoke on Registered
+      Device.
+    tags:
+      - Recorded Sessions
+    parameters:
+      - name: id
+        in: path
+        description: The recording session id (Gateway session token).
+        required: true
+        schema:
+          type: string
+          example: 779a7685902e18ddc87e36b7101654de
+      - name: gatewayId
+        in: query
+        description: The ID of the Gateway that owns the recording. Returned by the list API.
+        required: true
+        schema:
+          type: string
+          format: uuid
+          example: 7f1a3c22-d9b4-41f0-b17c-9a8e2f5d6c11
+    responses:
+      '200':
+        description: Retention result.
+        content:
+          application/json:
+            schema:
+              $ref: '#/definitions/RecordingRetentionResponse'
+      '401':
+        $ref: './common.yml#/responses/TokenError'
+      '403':
+        $ref: './common.yml#/responses/PermissionError'
+      '404':
+        $ref: './common.yml#/responses/NotFoundError'
+      '500':
+        $ref: './common.yml#/responses/UnexpectedError'
+
 definitions:
   ConvertRecordingRequest:
     type: object
@@ -230,6 +308,15 @@ definitions:
           "converting" if a conversion was in progress and could not be interrupted.
         enum: [deleted, converting]
         example: deleted
+  RecordingRetentionResponse:
+    type: object
+    properties:
+      status:
+        type: string
+        description: >-
+          The Gateway result. "recording" means the session is still live and nothing changed.
+        enum: [retained, released, recording]
+        example: retained
   RecordingDiskUsage:
     type: object
     description: >-
@@ -354,3 +441,7 @@ definitions:
             format: int64
             description: On-disk size of the MP4 export, in bytes. Null when no export exists.
             example: 3145728
+          retained:
+            type: boolean
+            description: Whether the recording is exempt from retention and storage purge.
+            example: false

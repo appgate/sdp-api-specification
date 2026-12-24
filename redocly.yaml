@@ -1,2 +1,7 @@
+telemetry: off
 extends:
   - recommended
+decorators:
+  remove-x-internal: on
+openapi:
+  disableTelemetry: true

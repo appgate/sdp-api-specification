@@ -223,6 +223,15 @@ definitions:
             type: boolean
             description: Whether the Optimizer features are enabled or not.
             default: true
+          analysisPeriod:
+            type: integer
+            minimum: 1
+            maximum: 90
+            description: >-
+              The number of days of usage data the Optimizer analyzes. Stored in ZTP, which defaults it to 30.
+              Only available when the collective is registered to ZTP and the Optimizer is licensed and enabled;
+              otherwise it is omitted in responses and ignored in requests. Omit it in a request to leave it unchanged.
+            example: 30
   ZtpVersionStatus:
     type: object
     properties:

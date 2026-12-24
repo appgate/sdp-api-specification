@@ -206,6 +206,92 @@ entitlements-id-optimization:
               $ref: './common.yml#/definitions/Error'
       '500':
         $ref: './common.yml#/responses/UnexpectedError'
+entitlements-id-learned-host-keys:
+  get:
+    summary: List SSH host keys learned by Gateways for a Brokered SSH Entitlement.
+    description: Lists Gateways of the Entitlement Site and its fallback Site, plus other Gateways that hold keys or could not be checked. Only for TOFU host key verification. Requires View on the Entitlement.
+    tags:
+      - Entitlements
+    parameters:
+      - $ref: './common.yml#/parameters/id'
+    responses:
+      '200':
+        description: One entry per listed Gateway.
+        content:
+          application/json:
+            schema:
+              $ref: '#/definitions/LearnedHostKeysList'
+      '401':
+        $ref: './common.yml#/responses/TokenError'
+      '403':
+        $ref: './common.yml#/responses/PermissionError'
+      '404':
+        $ref: './common.yml#/responses/NotFoundError'
+      '406':
+        $ref: './common.yml#/responses/NotAcceptableError'
+      '422':
+        $ref: './common.yml#/responses/ValidationError'
+      '500':
+        $ref: './common.yml#/responses/UnexpectedError'
+  delete:
+    summary: Reset SSH host keys learned by Gateways for a Brokered SSH Entitlement.
+    description: The next session learns the keys again. Keys are per address, so this also affects other Entitlements targeting it. Requires Edit on the Entitlement.
+    tags:
+      - Entitlements
+    parameters:
+      - $ref: './common.yml#/parameters/id'
+    responses:
+      '200':
+        description: One entry per listed Gateway.
+        content:
+          application/json:
+            schema:
+              $ref: '#/definitions/LearnedHostKeysList'
+      '401':
+        $ref: './common.yml#/responses/TokenError'
+      '403':
+        $ref: './common.yml#/responses/PermissionError'
+      '404':
+        $ref: './common.yml#/responses/NotFoundError'
+      '406':
+        $ref: './common.yml#/responses/NotAcceptableError'
+      '422':
+        $ref: './common.yml#/responses/ValidationError'
+      '500':
+        $ref: './common.yml#/responses/UnexpectedError'
+entitlements-id-login-test:
+  post:
+    summary: Test the form login of a Brokered Web Entitlement.
+    description: One online Gateway of the Entitlement Site opens the saved URL in a fresh browser and plays the given form login once with the saved injected credentials, so an unsaved edit can be tested. No user session is involved. Requires Edit on the Entitlement.
+    tags:
+      - Entitlements
+    parameters:
+      - $ref: './common.yml#/parameters/id'
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '#/definitions/WebLogin'
+    responses:
+      '200':
+        description: The outcome of the login.
+        content:
+          application/json:
+            schema:
+              $ref: '#/definitions/WebLoginTestResult'
+      '401':
+        $ref: './common.yml#/responses/TokenError'
+      '403':
+        $ref: './common.yml#/responses/PermissionError'
+      '404':
+        $ref: './common.yml#/responses/NotFoundError'
+      '406':
+        $ref: './common.yml#/responses/NotAcceptableError'
+      '422':
+        $ref: './common.yml#/responses/ValidationError'
+      '500':
+        $ref: './common.yml#/responses/UnexpectedError'
 entitlements-optimization-stats:
   get:
     summary: Get aggregate optimization stats for all Entitlements.
@@ -221,6 +307,39 @@ entitlements-optimization-stats:
           application/json:
             schema:
               $ref: '#/definitions/EntitlementOptimizerStats'
+      '401':
+        $ref: './common.yml#/responses/TokenError'
+      '402':
+        $ref: './common.yml#/responses/PaymentError'
+      '403':
+        $ref: './common.yml#/responses/PermissionError'
+      '404':
+        $ref: './common.yml#/responses/NotFoundError'
+      '406':
+        $ref: './common.yml#/responses/NotAcceptableError'
+      '412':
+        description: Precondition failed. ZTP is not registered or Optimizer is not enabled.
+        content:
+          application/json:
+            schema:
+              $ref: './common.yml#/definitions/Error'
+      '500':
+        $ref: './common.yml#/responses/UnexpectedError'
+entitlements-optimization-troubleshooting:
+  get:
+    summary: Get when the Optimizer's data was last received.
+    description: >-
+      Returns when Access, Authentication, DNS and Optimizer data was last received.
+      Requires the Optimizer licensed feature and View on Entitlements, but no App Discovery privilege.
+    tags:
+      - Entitlements
+    responses:
+      '200':
+        description: Data received times. A time is omitted if no data has been received.
+        content:
+          application/json:
+            schema:
+              $ref: '#/definitions/EntitlementOptimizerTroubleshooting'
       '401':
         $ref: './common.yml#/responses/TokenError'
       '402':
@@ -300,7 +419,7 @@ requestBodies:
       application/json:
         schema:
           $ref: '#/definitions/AnyEntitlement'
-    description: Entitlement object. Use the `type` field to specify the entitlement type (Network, BrokeredRdp, BrokeredSsh).
+    description: Entitlement object. Use the `type` field to specify the entitlement type (Network, BrokeredRdp, BrokeredSsh, BrokeredWeb, BrokeredVnc).
     required: true
 
 definitions:
@@ -358,12 +477,20 @@ definitions:
       - $ref: '#/definitions/Entitlement'
       - $ref: '#/definitions/BrokeredRdpEntitlement'
       - $ref: '#/definitions/BrokeredSshEntitlement'
+      - $ref: '#/definitions/BrokeredWebEntitlement'
+      - $ref: '#/definitions/BrokeredVncEntitlement'
+      - $ref: '#/definitions/LlmEntitlement'
+      - $ref: '#/definitions/McpEntitlement'
     discriminator:
       propertyName: type
       mapping:
         Network: '#/definitions/Entitlement'
         BrokeredRdp: '#/definitions/BrokeredRdpEntitlement'
         BrokeredSsh: '#/definitions/BrokeredSshEntitlement'
+        BrokeredWeb: '#/definitions/BrokeredWebEntitlement'
+        BrokeredVnc: '#/definitions/BrokeredVncEntitlement'
+        Llm: '#/definitions/LlmEntitlement'
+        Mcp: '#/definitions/McpEntitlement'
 
   EntitlementList:
     allOf:
@@ -411,6 +538,8 @@ definitions:
       - Network
       - BrokeredRdp
       - BrokeredSsh
+      - BrokeredWeb
+      - BrokeredVnc
     default: Network
     example: Network
 
@@ -459,7 +588,8 @@ definitions:
         readOnly: true
         description: >-
           Indicates how optimized this Entitlement is based on usage data.
-          Actions or hosts/ports/types/methods marked as optimizationExempt are excluded from this calculation.
+          Entitlements marked as optimizationExempted, and actions or hosts/ports/types/methods marked as optimizationExempt,
+          are excluded from this calculation.
           Licensed feature.
         enum:
           - NotLinked
@@ -476,6 +606,13 @@ definitions:
         readOnly: true
         description: >-
           Numeric percentage score representing how optimized this Entitlement is based on usage data.
+          Licensed feature.
+      optimizationExempted:
+        type: boolean
+        default: false
+        description: >-
+          Whether this whole Entitlement is exempt from Entitlement Optimization analysis.
+          The flag is sent to the optimizer, which decides how it affects the optimization score.
           Licensed feature.
 
   BrokeredShortcut:
@@ -523,11 +660,11 @@ definitions:
             example: 3389
           recordingEnabled:
             type: boolean
-            description: Whether sessions to this entitlement are recorded.
+            description: Whether sessions to this entitlement are recorded. Enabling it requires the Session Governance licensed feature.
             default: false
           monitoringEnabled:
             type: boolean
-            description: Whether sessions to this entitlement can be monitored live.
+            description: Whether sessions to this entitlement can be monitored live. Enabling it requires the Session Governance licensed feature.
             default: false
           disclosureMessage:
             type: string
@@ -535,8 +672,10 @@ definitions:
           credentialsName:
             type: string
             description: >-
-              Name of the Credentials secret used for injection at session establishment.
-              The secret must be of the Credentials or SSH Key type.
+              Name of the secret used for injection at session establishment.
+              BrokeredRdp, BrokeredWeb and BrokeredVnc accept Credentials secrets. BrokeredSsh accepts Credentials or SSH Key secrets.
+              Setting it requires the Session Governance licensed feature. Reset accounts are not accepted.
+              With after-use rotation, `host` must equal the secret's `rotation.host`, compared case-insensitively.
             example: RDP_SERVICE_ACCOUNT
           appShortcut:
             $ref: '#/definitions/BrokeredShortcut'
@@ -672,7 +811,156 @@ definitions:
             description: >-
               Host key verification policy applied when establishing the SSH session.
               `OFF` disables verification, `TOFU` (trust-on-first-use) records the host key on first connection and enforces it thereafter,
-              `ENFORCED` requires a pre-known host key. The Gateway does not verify host keys yet; the policy takes effect in a later release.
+              `ENFORCED` requires a pre-known host key.
+              Also applies to rotations of the entitlement's credentials when it is enabled (see `AfterUseRotation` in secrets).
+          hostKeys:
+            type: array
+            items:
+              type: string
+              example: ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl
+            description: >-
+              Expected public host keys of the target, one per entry, each `<type> <base64>` as in the host's
+              `/etc/ssh/ssh_host_*_key.pub` or `ssh-keyscan` output without the host field. Supported types are
+              `ssh-ed25519`, `ecdsa-sha2-nistp256`, `ecdsa-sha2-nistp384`, `ecdsa-sha2-nistp521` and `ssh-rsa`.
+              Required (at least one) when `hostKeyVerificationPolicy` is `ENFORCED`. One key is enough. With several,
+              the Gateway verifies the first of ECDSA, Ed25519 and RSA among them, so a stale key of that type refuses
+              the session.
+
+  BrokeredWebEntitlement:
+    allOf:
+      - $ref: '#/definitions/BrokeredEntitlementBase'
+      - type: object
+        description: >-
+          Represents a Brokered Web Entitlement providing browser access to a target web application.
+          `fileTransfer` is not supported and must be left unset. `credentialsName` (a Credentials secret) answers the site's HTTP authentication and fills `login`.
+        properties:
+          type:
+            type: string
+            enum:
+              - BrokeredWeb
+          scheme:
+            type: string
+            enum:
+              - https
+              - http
+            default: https
+            description: URL scheme used to reach the target host.
+          path:
+            type: string
+            maxLength: 2048
+            pattern: '^/([\x21-\x24\x26-\x7E]|%[0-9A-Fa-f]{2})*$'
+            default: /
+            description: Landing path (with optional query) opened on the target host when the session starts.
+          login:
+            $ref: '#/definitions/WebLogin'
+
+  BrokeredVncEntitlement:
+    allOf:
+      - $ref: '#/definitions/BrokeredEntitlementBase'
+      - type: object
+        description: >-
+          Represents a Brokered VNC Entitlement providing remote desktop access to a target VNC server. `port` defaults to 5900.
+          Leave `fileTransfer` unset. `credentialsName` accepts a Credentials secret with static or after-use rotation.
+        properties:
+          type:
+            type: string
+            enum:
+              - BrokeredVnc
+
+  LlmEntitlement:
+    x-internal: true
+    allOf:
+      - $ref: './common.yml#/definitions/BaseEntity'
+      - $ref: '#/definitions/BaseEntitlementFields'
+      - type: object
+        description: Represents an LLM Entitlement.
+        required:
+          - llmProvider
+        properties:
+          type:
+            type: string
+            enum:
+              - Llm
+          llmProvider:
+            type: string
+            format: uuid
+            x-uuid-ref: LlmProvider
+            description: ID of the LLM Provider for this Entitlement. It must be available on the Site.
+          llmProviderName:
+            type: string
+            readOnly: true
+            description: Name of the LLM Provider for this Entitlement. For convenience only.
+          modelSelection:
+            type: string
+            description: Whether all models of the LLM Provider are allowed or just the ones in `models`.
+            enum:
+              - all_models
+              - specific_models
+            default: all_models
+          models:
+            type: array
+            uniqueItems: true
+            description: List of model identifiers allowed by this Entitlement. Only used with specific_models.
+            items:
+              type: string
+              minLength: 1
+
+  McpEntitlement:
+    x-internal: true
+    allOf:
+      - $ref: './common.yml#/definitions/BaseEntity'
+      - $ref: '#/definitions/BaseEntitlementFields'
+      - type: object
+        description: Represents an MCP Entitlement.
+        properties:
+          type:
+            type: string
+            enum:
+              - Mcp
+          serverSelection:
+            type: string
+            description: >-
+              Whether all MCP Servers of the Site are allowed, including any added later, or just the ones in `mcpServers`.
+            enum:
+              - all_servers
+              - specific_servers
+            default: all_servers
+          mcpServers:
+            type: array
+            description: MCP Servers allowed by this Entitlement, each with its allowed tools. Only used with specific_servers.
+            items:
+              $ref: '#/definitions/McpServerAccess'
+
+  McpServerAccess:
+    x-internal: true
+    type: object
+    description: An MCP Server allowed by an MCP Entitlement, and the tools allowed on it.
+    required:
+      - mcpServer
+      - toolSelection
+    properties:
+      mcpServer:
+        type: string
+        format: uuid
+        x-uuid-ref: McpServer
+        description: ID of the MCP Server. It must be available on the Site. Each MCP Server can be listed once.
+      mcpServerName:
+        type: string
+        readOnly: true
+        description: Name of the MCP Server. For convenience only.
+      toolSelection:
+        type: string
+        description: Whether all tools of the MCP Server are allowed, including any added later, or just the ones in `tools`.
+        enum:
+          - all_tools
+          - specific_tools
+      tools:
+        type: array
+        uniqueItems: true
+        description: Names of the tools allowed by this Entitlement. Only used with specific_tools.
+        items:
+          type: string
+          minLength: 1
 
   Entitlement:
     allOf:
@@ -842,6 +1130,10 @@ definitions:
         type: integer
         description: Number of Entitlements whose access aligns with observed usage.
         example: 30
+      optimizedWithExemptions:
+        type: integer
+        description: Number of Entitlements that are optimized with exemptions in play (Optimized*). They count as optimized in optimizedPercent.
+        example: 3
       overprovisioned:
         type: integer
         description: Number of Entitlements granting more access than is being used.
@@ -861,6 +1153,10 @@ definitions:
       notInUse:
         type: integer
         description: Number of Entitlements that are disabled.
+        example: 0
+      notAnalyzed:
+        type: integer
+        description: Number of Entitlements the optimizer could not analyze. They are also counted in insufficientData.
         example: 0
       graphData:
         type: array
@@ -883,6 +1179,26 @@ definitions:
               maximum: 100
               description: Percentage of Entitlements considered optimized on that day.
               example: 71
+  EntitlementOptimizerTroubleshooting:
+    type: object
+    description: When each kind of data was last received.
+    properties:
+      accessDataReceivedAt:
+        type: string
+        format: date-time
+        description: When Access data was last received.
+      authenticationDataReceivedAt:
+        type: string
+        format: date-time
+        description: When Authentication data was last received.
+      dnsDataReceivedAt:
+        type: string
+        format: date-time
+        description: When DNS data was last received.
+      optimizerDataReceivedAt:
+        type: string
+        format: date-time
+        description: When the usage data the Optimizer scores from was last received.
   EntitlementOptimization:
     type: object
     description: Optimization details and suggestions for an Entitlement based on usage data.
@@ -933,6 +1249,52 @@ definitions:
         type: integer
         description: Number of days remaining until the optimization recommendation expires.
         example: 7
+      score:
+        type: object
+        description: >-
+          The Entitlement's live optimization score, which can be newer than the stored optimizationScore.
+          Omitted when the optimizer does not provide it.
+        properties:
+          label:
+            type: string
+            description: Optimization score label, with the values of the Entitlement's optimizationScore.
+            example: InsufficientData
+          percentage:
+            type: integer
+            minimum: 0
+            maximum: 100
+            example: 0
+      scoreReason:
+        description: Why the Entitlement has its score. Omitted when the optimizer gives no reason.
+        allOf:
+          - $ref: '#/definitions/OptimizationReason'
+        example:
+          code: RecentlyEdited
+  OptimizationReason:
+    type: object
+    description: >-
+      A reason given by the optimizer. New codes can be added without an API change, so clients must handle
+      unknown codes, for example with a generic message.
+    properties:
+      code:
+        type: string
+        description: >-
+          Reason code. For scoreReason, for example NoAllowAction, NoAnalyzableTarget, RecentlyEdited, NoUsageData,
+          UsageReadError or ShortHistory. For notAnalyzedReason, for example NonAllowAction, ActionHasUnanalyzedHost,
+          ScriptTarget, PublicIp or ForwarderTarget.
+        example: ShortHistory
+      params:
+        type: object
+        additionalProperties: true
+        description: Values the reason's message needs. Omitted when the code needs none.
+        example:
+          historyDays: 42
+      description:
+        type: string
+        description: >-
+          Plain-text English sentence explaining the reason, ready to show as is. Omitted when the optimizer has no
+          wording for the code; clients then show their own message.
+        example: Optimizer doesn't analyze Block, Alert, and Exclude actions.
   OptimizationAction:
     type: object
     description: An IP access action with optimization analysis results for its hosts and ports/types.
@@ -975,6 +1337,18 @@ definitions:
       notAnalyzed:
         type: boolean
         description: Whether this value could not be analyzed (unsupported host, or a port in an action with an unsupported host).
+      notAnalyzedReason:
+        description: Why this value could not be analyzed. Omitted when it was analyzed.
+        allOf:
+          - $ref: '#/definitions/OptimizationReason'
+        example:
+          code: PublicIp
+      addressScope:
+        type: string
+        description: >-
+          Whether an IP or IP range host is public or internal, for example public or internal. Set only while the
+          optimizer scores public IPs; omitted otherwise.
+        example: public
   EntitlementMigrationInfo:
     type: object
     description: Migration details of a specific Action of a specific Entitlement.
@@ -1031,6 +1405,153 @@ definitions:
             items:
               type: string
               example: Group 1
+  LearnedHostKeys:
+    type: object
+    description: Host keys learned by one Gateway.
+    properties:
+      gatewayId:
+        type: string
+        format: uuid
+        description: The ID of the Gateway.
+      gatewayName:
+        type: string
+        description: The name of the Gateway. Empty without View on the Gateway.
+        example: gateway-1
+      site:
+        type: string
+        format: uuid
+        description: The ID of the Site the Gateway is assigned to.
+      siteName:
+        type: string
+        description: The name of the Site the Gateway is assigned to. Empty without View on the Site.
+        example: Default Site
+      status:
+        type: string
+        description: Result of the Gateway request.
+        enum:
+          - ok
+          - offline
+          - unsupported
+          - failed
+      targets:
+        type: array
+        description: Learned keys per dialed address. For a reset, the keys removed.
+        items:
+          type: object
+          properties:
+            target:
+              type: string
+              description: Address the Gateway dialed.
+              example: 10.0.0.5:22
+            fingerprints:
+              type: array
+              items:
+                type: string
+                example: ssh-ed25519 SHA256:nThbg6kXUpJWGl7E1IGOCspRomTxdCARLviKw6E5SY8
+  LearnedHostKeysList:
+    allOf:
+      - $ref: './common.yml#/definitions/ResultList'
+      - type: object
+        properties:
+          data:
+            type: array
+            items:
+              $ref: '#/definitions/LearnedHostKeys'
+  WebLogin:
+    type: object
+    description: >-
+      Form login the Gateway fills with `credentialsName` (required). At most 4096 bytes, counting 64 per step.
+      Literals are not secret and reach the user's device: use `secret` for anything sensitive.
+    properties:
+      auto:
+        type: boolean
+        default: false
+        description: >-
+          The Gateway finds the form itself: the one visible password field, the text field before it and
+          the form's submit button, or a username page then a password page. Takes no `steps`.
+      path:
+        type: string
+        maxLength: 2048
+        pattern: '^/([\x21\x22\x24\x26-\x3E\x40-\x5A\x5E-\x7E]|%[0-9A-Fa-f]{2})*$'
+        example: /login*
+        description: Login page path, without query. `*` matches within one path segment. Without it the login runs on the first page of the site.
+      steps:
+        type: array
+        maxItems: 20
+        description: Steps in order. Required, with at least one step, unless `auto`.
+        items:
+          type: object
+          required:
+            - action
+            - selector
+          properties:
+            action:
+              type: string
+              enum:
+                - fill
+                - click
+              description: '`fill` sets an input, textarea or select to `value`. `click` takes none.'
+            selector:
+              type: string
+              maxLength: 1024
+              example: '#username'
+              description: CSS selector.
+            value:
+              type: object
+              description: Exactly one of `literal` or `secret`.
+              properties:
+                literal:
+                  type: string
+                  maxLength: 1024
+                  description: Fixed text, such as a domain choice.
+                secret:
+                  type: string
+                  enum:
+                    - username
+                    - password
+                  description: Field of the injected credential.
+      success:
+        type: object
+        description: Without it, steps ending on a click (and `auto`) pass once no password field shows for a second. Steps ending on a fill pass.
+        required:
+          - selector
+        properties:
+          selector:
+            type: string
+            maxLength: 1024
+            description: CSS selector of an element shown only after a successful login.
+
+  WebLoginTestResult:
+    type: object
+    properties:
+      success:
+        type: boolean
+        description: Whether every step ran and the success check passed.
+      failedStep:
+        type: integer
+        description: The index of the step that failed, -1 for the success check. Absent for an automatic login and when the login page was not reached.
+      error:
+        type: string
+        description: Why the login failed.
+      screenshot:
+        type: string
+        format: byte
+        description: A JPEG of the page where the login ended, with each secret shown as [username] or [password]. Absent if a secret might still show.
+      fields:
+        type: array
+        description: For a failed login, the visible form controls of that page, never their values. For a successful one, the elements that may mark it logged in, for the success selector. Empty if a secret might still show.
+        items:
+          type: object
+          properties:
+            selector:
+              type: string
+              description: A CSS selector unique on the page.
+            label:
+              type: string
+            kind:
+              type: string
+              description: An input's type, else the tag name.
+              example: password
   EntitlementMigrationInfoList:
     allOf:
       - $ref: './common.yml#/definitions/ResultList'
@@ -1052,6 +1573,18 @@ components:
       $ref: '#/definitions/BrokeredRdpEntitlement'
     BrokeredSshEntitlement:
       $ref: '#/definitions/BrokeredSshEntitlement'
+    WebLogin:
+      $ref: '#/definitions/WebLogin'
+    BrokeredWebEntitlement:
+      $ref: '#/definitions/BrokeredWebEntitlement'
+    BrokeredVncEntitlement:
+      $ref: '#/definitions/BrokeredVncEntitlement'
+    LlmEntitlement:
+      $ref: '#/definitions/LlmEntitlement'
+    McpEntitlement:
+      $ref: '#/definitions/McpEntitlement'
+    McpServerAccess:
+      $ref: '#/definitions/McpServerAccess'
     BrokeredShortcut:
       $ref: '#/definitions/BrokeredShortcut'
     BaseEntitlementFields:

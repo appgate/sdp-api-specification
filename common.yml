@@ -383,6 +383,11 @@ definitions:
         properties:
           sessionCounts:
             $ref: '#/definitions/SessionCounts'
+          recordingUsedBytes:
+            type: integer
+            format: int64
+            description: Bytes used on the Gateway by finished session recordings and their MP4 exports. Absent when unknown.
+            example: 1073741824
   ApplianceBaseRole:
     allOf:
       - $ref: '#/definitions/ApplianceRole'
@@ -492,7 +497,7 @@ responses:
         schema:
           $ref: '#/definitions/Error'
   ConflictError:
-    description: The submitted resource conflicts with another.
+    description: The submitted resource conflicts with another. Entity create and update permissions are checked before reporting conflicts.
     content:
       application/json:
         schema:

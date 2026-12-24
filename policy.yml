@@ -395,10 +395,17 @@ definitions:
                 type: string
                 description: >-
                   Show or hide the tooltips for new users on Client UI as well as the arrival messages on Portal.
-                  As of 6.4, Client has no longer tooltips so this setting only affects the arrival messages on Portal.            
+                  As of 6.4, Client has no longer tooltips so this setting only affects the arrival messages on Portal.
                 enum:
                   - Show
                   - Hide
+              localApi:
+                type: string
+                enum:
+                  - Show
+                  - Enabled
+                  - Disabled
+                description: Set the Local Client API setting on Client. "Disabled" turns it off. "Show" and "Enabled" leave it to the Client's local configuration.
           clientProfileSettings:
             type: object
             description: Profiles that admins can apply to the Client.
