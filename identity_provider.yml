@@ -640,6 +640,12 @@ definitions:
               - PAP
               - CHAP
             default: CHAP
+          requireMessageAuthenticator:
+            type: boolean
+            description: >
+              Reject RADIUS responses without a valid Message-Authenticator attribute. Enable once the RADIUS server
+              sends it in all responses.
+            default: false
   LdapProvider:
     allOf:
       - $ref: '#/definitions/ConfigurableIdentityProvider'
