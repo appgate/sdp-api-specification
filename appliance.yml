@@ -1913,11 +1913,11 @@ definitions:
                         - RMD160
                     keyNo:
                       type: integer
-                      description: Identifier number for the key.
+                      description: Identifier number for the key. Requires keyType.
                     key:
                       format: password
                       type: string
-                      description: Key to use for secure NTP communication. Required on update if the hostname changes.
+                      description: Key to use for secure NTP communication. Requires keyType. Required on update if the hostname changes.
                     version:
                       type: integer
                       minimum: 3
