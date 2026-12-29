@@ -75,10 +75,14 @@ email-settings-test-connection:
   post:
     summary: Test a mail transport without sending a message.
     description: |
-      Connects to the mail server described by the request body and reports reachability, the TLS handshake and
+      Connects to the mail transport described by the request body and reports reachability, the TLS handshake and
       authentication as separate results. Nothing is saved and no message is sent, so settings can be tested before
-      they are saved. A saved password typed directly may be omitted to test with it, only if `host` and `port` match the saved settings.
-      A `%SECRET:NAME%` reference requires `View` permission on that secret, as on PUT. `{"provider": "None"}` is rejected.
+      they are saved. Secret references require `View` permission on the Secret, as on PUT. `{"provider": "None"}` is rejected.
+      - Smtp: Connects to the SMTP server. A saved password typed directly may be omitted to test with it, only if `host`
+        and `port` match the saved settings.
+      - Microsoft365: Requests an access token from Microsoft Entra ID (`login.microsoftonline.com`). An uploaded
+        certificate may be omitted to test with the saved one. Send a test message to verify that the application
+        can send from the configured mailbox.
     tags:
       - Email Settings
     requestBody:
@@ -112,8 +116,12 @@ email-settings-test-message:
   post:
     summary: Send a test message through the saved mail transport.
     description: |
-      Sends a test message to the given address through the saved mail transport and reports whether the mail server
-      accepted it. Acceptance by the mail server is not proof of delivery to the mailbox.
+      Sends a test message to the given address through the saved mail transport and reports whether it was
+      accepted. Acceptance is not proof of delivery to the mailbox. A message the transport defers, for example when
+      throttled, is reported as not accepted rather than retried.
+
+      With Microsoft365, Microsoft Graph only queues the message: a recipient that does not exist is reported later by
+      a non-delivery report to the sender mailbox, which also keeps a copy of each message in its Sent Items.
     tags:
       - Email Settings
     requestBody:
@@ -158,6 +166,12 @@ email-settings-health:
     description: |
       View the health of the mail transport, from the outcome of its sends, including test messages. While the transport is
       failing, the Controllers also report a health warning. Removing the transport clears its health.
+
+      Email notifications the transport defers, for example when throttled, are sent again for about an hour; a send where
+      every message was deferred counts as failed. If SMTP or Microsoft Graph cannot confirm acceptance during
+      submission, the Controller reports an uncertain outcome for that message and defers the remaining messages.
+      With Microsoft365, the Controllers also report a health warning when the certificate expires within 30 days or
+      cannot be used.
     tags:
       - Email Settings
     responses:
@@ -182,11 +196,13 @@ definitions:
     oneOf:
       - $ref: '#/definitions/NoEmailSettings'
       - $ref: '#/definitions/SmtpEmailSettings'
+      - $ref: '#/definitions/Microsoft365EmailSettings'
     discriminator:
       propertyName: provider
       mapping:
         None: '#/definitions/NoEmailSettings'
         Smtp: '#/definitions/SmtpEmailSettings'
+        Microsoft365: '#/definitions/Microsoft365EmailSettings'
   BaseEmailSettings:
     type: object
     required:
@@ -198,9 +214,11 @@ definitions:
           Mechanism used to deliver mail.
           - None: No mail transport is configured. Email notifications are unavailable.
           - Smtp: Deliver mail through an SMTP server.
+          - Microsoft365: Deliver mail through Microsoft Graph, as a Microsoft Entra ID application.
         enum:
           - None
           - Smtp
+          - Microsoft365
         example: Smtp
   NoEmailSettings:
     description: No mail transport is configured.
@@ -226,24 +244,51 @@ definitions:
           smtp:
             $ref: '#/definitions/SmtpSettings'
           sender:
-            type: object
-            required:
-              - address
-            properties:
-              address:
-                type: string
-                format: email
-                description: Address that email notifications are sent from.
-                example: appgate@company.com
-              name:
-                type: string
-                description: Display name that email notifications are sent from.
-                example: Appgate SDP
-              replyTo:
-                type: string
-                format: email
-                description: Reply-to address. Nothing in the Collective reads replies.
-                example: it-support@company.com
+            $ref: '#/definitions/EmailSender'
+  Microsoft365EmailSettings:
+    description: |
+      Mail is delivered through Microsoft Graph by a Microsoft Entra ID application, which authenticates with a
+      certificate. The sender needs a licensed Exchange Online mailbox. Its email address and Microsoft Entra user
+      principal name must match, and both are configured through `sender.address`.
+
+      - For tenant-wide access, grant the `Mail.Send` application permission with Microsoft Entra admin consent.
+      - For mailbox-scoped access, assign `Application Mail.Send` through Exchange Online Application RBAC with a
+        scope that includes the sender mailbox. Use this assignment as the application's only mail send grant.
+        Entra and Exchange permissions are additive, so an existing tenant-wide Entra grant remains tenant-wide.
+    allOf:
+      - $ref: '#/definitions/BaseEmailSettings'
+      - type: object
+        required:
+          - microsoft365
+          - sender
+        properties:
+          provider:
+            enum:
+              - Microsoft365
+          microsoft365:
+            $ref: '#/definitions/Microsoft365Settings'
+          sender:
+            $ref: '#/definitions/EmailSender'
+
+  EmailSender:
+    type: object
+    required:
+      - address
+    properties:
+      address:
+        type: string
+        format: email
+        description: Address that email notifications are sent from.
+        example: appgate@company.com
+      name:
+        type: string
+        description: Display name that email notifications are sent from.
+        example: Appgate SDP
+      replyTo:
+        type: string
+        format: email
+        description: Reply-to address. Nothing in the Collective reads replies.
+        example: it-support@company.com
 
   SmtpSettings:
     type: object
@@ -308,9 +353,55 @@ definitions:
           sent to a different server than the one it was saved for. A reference is returned by GET, so omitting it removes it.
         example: '%SECRET:SMTP_PASSWORD%'
 
+  Microsoft365Settings:
+    type: object
+    description: |
+      The Microsoft Entra ID application that sends the mail, and the certificate it authenticates with.
+
+      The certificate must be within its validity period, and its key must be an RSA key of at least 2048 bits. Upload
+      the certificate, without its key, to the application's Certificates & secrets in the Microsoft Entra admin center.
+      To rotate it, upload the new one there before replacing it here.
+    required:
+      - tenantId
+      - clientId
+      - certificate
+    properties:
+      tenantId:
+        type: string
+        format: uuid
+        description: Directory (tenant) ID, from the application's Overview page in the Microsoft Entra admin center.
+        example: 9b1d2c3e-5f6a-4b7c-8d9e-0a1b2c3d4e5f
+      clientId:
+        type: string
+        format: uuid
+        description: Application (client) ID, from the same page.
+        example: 6f1c2a9e-3b4d-4e5f-8a7b-9c0d1e2f3a4b
+      certificate:
+        $ref: './appliance.yml#/definitions/P12'
+      certificateDetails:
+        $ref: '#/definitions/EmailCertificateDetails'
+
+  EmailCertificateDetails:
+    type: object
+    readOnly: true
+    description: Details of the certificate, when it can be loaded.
+    properties:
+      thumbprint:
+        type: string
+        description: SHA-1 thumbprint in hexadecimal, as the Microsoft Entra admin center lists it.
+        example: 3F9A2B7C4D1E8F6A0B5C9D2E7F4A1B8C6D3E0F9A
+      notAfter:
+        type: string
+        format: date-time
+        description: Time the certificate expires.
+        example: '2028-12-23T00:00:00Z'
+
   EmailTestConnectionResult:
     type: object
-    description: Each step only runs if the previous one passed.
+    description: |
+      Each step only runs if the previous one passed.
+      - Smtp: Connecting to the SMTP server, the TLS handshake, then authenticating with the password.
+      - Microsoft365: Connecting to Microsoft Entra ID, the TLS handshake, then obtaining an access token.
     properties:
       reachability:
         $ref: '#/definitions/EmailTestStepResult'
@@ -343,7 +434,7 @@ definitions:
         example: true
       message:
         type: string
-        description: The mail server's response, or the reason the message was not accepted.
+        description: The response of the mail server or Microsoft Graph, or the reason the message was not accepted.
         example: 250 2.0.0 OK queued as 4Bx1Yz
 
   EmailHealth:
