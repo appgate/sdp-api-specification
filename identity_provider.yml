@@ -566,7 +566,7 @@ definitions:
         properties:
           issuer:
             type: string
-            description: OIDC issuer URL.
+            description: OIDC issuer URL. Must use https.
             example: 'https://oidc-test.company.com/oauth2'
           audience:
             type: string
@@ -603,7 +603,7 @@ definitions:
         properties:
           issuer:
             type: string
-            description: OAuth 2.0 issuer URL.
+            description: OAuth 2.0 issuer URL. Must use https.
             example: 'https://login.microsoftonline.com/b0987b8c-fd57-48e2-86ce-0d475465bc6b/v2.0'
           audience:
             type: string
